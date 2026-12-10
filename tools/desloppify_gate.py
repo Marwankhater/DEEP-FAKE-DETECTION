@@ -16,18 +16,18 @@ hash seed fixed, and on Linux like CI, or the baseline will not match CI's scan.
 import argparse
 import collections
 import json
+import os
 import re
-import sys
 from pathlib import Path
 
 BASELINE = Path(".desloppify-baseline.json")
 LINE_NUMBER = re.compile(r"::\d+(?=::|$)")
 
 
-def open_findings(state_dir=Path(".desloppify")):
+def open_findings(state_dir: Path = Path(".desloppify")) -> collections.Counter:
     states = sorted(state_dir.glob("state-*.json"))
     if not states:
-        sys.exit(f"no desloppify state in {state_dir}/: run `desloppify scan` first")
+        raise SystemExit(f"no desloppify state in {state_dir}/: run `desloppify scan` first")
     found = collections.Counter()
     for state in states:
         items = json.loads(state.read_text(encoding="utf-8"))["work_items"]
@@ -42,14 +42,16 @@ def compare(baseline, current):
     return current - baseline, baseline - current
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--update", action="store_true", help="write the current findings as the baseline")
     args = parser.parse_args()
 
     current = open_findings()
     if args.update:
-        BASELINE.write_text(json.dumps(dict(sorted(current.items())), indent=1) + "\n", encoding="utf-8")
+        tmp = BASELINE.with_suffix(BASELINE.suffix + ".tmp")
+        tmp.write_text(json.dumps(dict(sorted(current.items())), indent=1) + "\n", encoding="utf-8")
+        os.replace(tmp, BASELINE)
         print(f"{BASELINE}: {sum(current.values())} findings")
         return 0
 
@@ -69,4 +71,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

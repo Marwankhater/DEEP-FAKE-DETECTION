@@ -11,3 +11,7 @@ runs/
 *.mp4
 *.keras
 *.h5
+
+# desloppify local state (the baseline it is checked against is committed)
+.desloppify/
+scorecard.png

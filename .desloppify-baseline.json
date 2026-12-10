@@ -1,0 +1,22 @@
+{
+ "orphaned::app/app.py": 1,
+ "orphaned::src/deepfake_detector/evaluate.py": 1,
+ "orphaned::src/deepfake_detector/extract.py": 1,
+ "orphaned::src/deepfake_detector/predict.py": 1,
+ "orphaned::src/deepfake_detector/train.py": 1,
+ "orphaned::tools/desloppify_gate.py": 1,
+ "smells::app/app.py::annotation_quality": 1,
+ "smells::src/deepfake_detector/config.py::annotation_quality": 1,
+ "smells::src/deepfake_detector/config.py::unsafe_file_write": 1,
+ "smells::src/deepfake_detector/evaluate.py::annotation_quality": 1,
+ "smells::src/deepfake_detector/evaluate.py::deferred_import": 1,
+ "smells::src/deepfake_detector/evaluate.py::unsafe_file_write": 1,
+ "smells::src/deepfake_detector/faces.py::deferred_import": 1,
+ "smells::src/deepfake_detector/faces.py::optional_param_sprawl": 1,
+ "smells::src/deepfake_detector/metrics.py::annotation_quality": 1,
+ "smells::tools/desloppify_gate.py::annotation_quality": 1,
+ "smells::tools/desloppify_gate.py::sys_exit_in_library": 1,
+ "smells::tools/desloppify_gate.py::unsafe_file_write": 1,
+ "smells::tools/test_desloppify_gate.py::import_path_mutation": 1,
+ "test_coverage::app/app.py::untested_module": 1
+}

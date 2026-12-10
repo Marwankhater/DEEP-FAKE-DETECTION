@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import keras
@@ -30,7 +31,7 @@ def predict_frames(model: keras.Model, frames: pd.DataFrame, image_size: int, ba
     return out
 
 
-def evaluate(config: Config, model: keras.Model | None = None) -> dict:
+def evaluate(config: Config, model: keras.Model | None = None) -> dict[str, object]:
     d, t = config.data, config.train
     run_dir = Path(config.run_dir)
     model = model or keras.models.load_model(run_dir / "model.keras")
@@ -58,9 +59,13 @@ def evaluate(config: Config, model: keras.Model | None = None) -> dict:
         results["cross_videos"] = score(cross_videos["label"], cross_videos["prob"])
         cross_videos.to_csv(run_dir / "cross_videos.csv", index=False)
 
-    (run_dir / "metrics.json").write_text(json.dumps(results, indent=2))
+    metrics_tmp = run_dir / "metrics.json.tmp"
+    metrics_tmp.write_text(json.dumps(results, indent=2))
+    os.replace(metrics_tmp, run_dir / "metrics.json")
     test_videos.to_csv(run_dir / "test_videos.csv", index=False)
-    (run_dir / "report.md").write_text(report(results))
+    report_tmp = run_dir / "report.md.tmp"
+    report_tmp.write_text(report(results))
+    os.replace(report_tmp, run_dir / "report.md")
     plot(test_videos, results["test_videos_tuned"], run_dir)
     print(report(results))
     return results

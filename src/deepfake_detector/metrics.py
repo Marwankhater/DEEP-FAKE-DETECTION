@@ -30,7 +30,7 @@ def video_scores(frames: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def score(labels, probs, threshold: float = 0.5) -> dict:
+def score(labels, probs, threshold: float = 0.5) -> dict[str, object]:
     y = np.asarray(labels).astype(int)
     p = np.clip(np.asarray(probs, dtype=float), 1e-7, 1 - 1e-7)
     pred = (p >= threshold).astype(int)

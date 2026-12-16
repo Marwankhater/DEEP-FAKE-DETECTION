@@ -1,0 +1,12 @@
+{
+ "orphaned::app/app.py": 1,
+ "orphaned::src/deepfake_detector/evaluate.py": 1,
+ "orphaned::src/deepfake_detector/extract.py": 1,
+ "orphaned::src/deepfake_detector/predict.py": 1,
+ "orphaned::src/deepfake_detector/train.py": 1,
+ "orphaned::tools/desloppify_gate.py": 1,
+ "smells::src/deepfake_detector/evaluate.py::deferred_import": 1,
+ "smells::src/deepfake_detector/faces.py::deferred_import": 1,
+ "smells::src/deepfake_detector/faces.py::optional_param_sprawl": 1,
+ "test_coverage::app/app.py::untested_module": 1
+}

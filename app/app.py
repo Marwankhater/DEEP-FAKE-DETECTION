@@ -20,7 +20,7 @@ THRESHOLD = float(os.environ.get("THRESHOLD", "0.5"))
 scorer = VideoScorer(MODEL_PATH, threshold=THRESHOLD, frames=16)
 
 
-def analyse(video_path: str):
+def analyse(video_path: str) -> tuple[str, list]:
     if not video_path:
         return "Upload a video first.", []
     verdict, faces = scorer(video_path)

@@ -6,7 +6,7 @@ Scores a short video as real or face-swapped: it samples 16 frames, finds the la
 with MTCNN, scores every crop with an EfficientNet-B0 fine-tuned on
 [DFDC](https://ai.meta.com/datasets/dfdc/), and averages the face scores into one verdict for the clip.
 
-Part of my portfolio: [AI systems on my site](https://marwankhater.github.io/#code). It started as my
+Case study: [one verdict per video, not per frame](https://marwankhater.github.io/case-studies/deepfake-detection/). Also on [AI systems on my site](https://marwankhater.github.io/#code). It started as my
 graduation project at the Egyptian Russian University (2024, graded Excellent).
 
 ## Results

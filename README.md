@@ -1,19 +1,18 @@
 # Deepfake Video Detection
 
-Detects face-swap deepfakes in short videos. It samples frames from a clip, finds the face in
-each one with MTCNN, scores every face with an EfficientNet-B0 fine-tuned on the
-[DFDC](https://ai.meta.com/datasets/dfdc/) dataset, and averages the scores into one verdict
-for the video.
+[![tests](https://github.com/Marwankhater/DEEP-FAKE-DETECTION/actions/workflows/tests.yml/badge.svg)](https://github.com/Marwankhater/DEEP-FAKE-DETECTION/actions/workflows/tests.yml)
 
-This started as my graduation project at the Egyptian Russian University (Faculty of
-Artificial Intelligence, 2024), graded Excellent. The graduation version
-used a CNN with fine-tuning in one Colab notebook. Version 2 rewrites it as a tested package
-with a test split grouped by source video, so no clip leaks between training and testing. The notebook from the original exploration is kept in `notebooks/01_explore_dfdc.ipynb`.
+Scores a short video as real or face-swapped: it samples 16 frames, finds the largest face in each
+with MTCNN, scores every crop with an EfficientNet-B0 fine-tuned on
+[DFDC](https://ai.meta.com/datasets/dfdc/), and averages the face scores into one verdict for the clip.
+
+Part of my portfolio: [AI systems on my site](https://marwankhater.github.io/#code). It started as my
+graduation project at the Egyptian Russian University (2024, graded Excellent).
 
 ## Results
 
-Held-out test set: 61 videos (976 face crops) from source videos the model never saw in training.
-Full numbers, plots and the training log are in [`reports/`](reports/README.md).
+Held-out test set: 61 videos, 976 face crops, from source videos the model never saw in training.
+The one test clip where MTCNN found no face is not scored.
 
 | Test set | AUC | Balanced accuracy | F1 (fake) |
 |---|---:|---:|---:|
@@ -22,47 +21,27 @@ Full numbers, plots and the training log are in [`reports/`](reports/README.md).
 
 <img src="reports/roc.png" alt="ROC curve on the test videos, AUC 0.967" width="360">
 
-Averaging over a clip's frames lifts the result from 0.939 to 0.967 AUC: single frames are
-noisy, a whole clip much less so.
-
-Read these numbers with the test set's size in mind. It is the 400-clip DFDC sample, and the test
-split holds only 8 real videos, so one wrong real clip moves balanced accuracy by about six points.
-The threshold picked on the validation videos (0.28) did slightly worse on the test videos than
-the default 0.5, which is reported as it came out. A larger check needs more of DFDC's 470 GB.
+Averaging over a clip lifts AUC from 0.939 to 0.967: single frames are noisy, a whole clip much less
+so. Read the numbers with the test set in mind: it holds 8 real videos, so one wrong real clip moves
+balanced accuracy by about six points. The threshold tuned on validation (0.28) did slightly worse on
+test than 0.5, and is reported as it came out. Full numbers, plots and the training log are in
+[`reports/`](reports/README.md).
 
 ## How it works
 
-```
-video ──► 16 evenly spaced frames ──► MTCNN: largest face per frame ──► 224×224 crop
-                                                                            │
-verdict ◄── mean of the face scores ◄── EfficientNet-B0 + dense head (P(fake) per face)
-```
-
-**Faces, not frames.** Manipulation in DFDC happens on the face, and the rest of the frame is
-noise for the model. Crops keep 25% extra margin around the detected box, because blending
-artefacts tend to sit on the edge of the swapped face.
-
-**Splitting by source video.** Every fake in DFDC is made from a real clip and shows the same
-person in the same room. A random split puts a real clip in training and its fakes in the test
-set, and the model can then score well by recognising people and backgrounds. Here a real video
-and all the fakes made from it always land in the same split (`metadata.split_by_group`). This
-makes the numbers lower and honest.
-
-**Transfer learning in two stages.** The head is trained first on frozen ImageNet features. Then
-the backbone from `block6a` onward is unfrozen and trained with a learning rate ten times lower.
-Batch-norm layers stay frozen throughout, since batches of 32 faces are too small to keep their
-statistics stable.
-
-**Imbalance.** DFDC has about five fakes for every real clip. Training uses inverse-frequency
-class weights, and the reported metrics are AUC and balanced accuracy, which a model that
-answers "fake" every time cannot game.
-
-**Threshold.** The decision threshold is picked on the validation videos and then applied,
-unchanged, to the test videos. Both the 0.5 result and the tuned result are reported.
-
-**Augmentation.** Horizontal flips, JPEG re-compression (quality 60 to 100), and small
-brightness and contrast changes. Videos shared online are re-encoded, so the model should not
-depend on compression detail. There are no crops or rotations, which would move the face edges.
+- **Faces, not frames.** DFDC manipulates the face; the rest of the frame is noise for the model.
+  Crops keep 25% extra margin around the box, where blending artefacts sit.
+- **Split by source video.** Every fake is made from a real clip showing the same person in the same
+  room. A random split would put a real clip in training and its fakes in test, and the model could
+  score by recognising people and backgrounds. A video and all its fakes always land in the same
+  split (`metadata.split_by_group`), which makes the numbers lower and honest.
+- **Two-stage transfer.** The head is trained on frozen ImageNet features, then the backbone from
+  `block6a` is unfrozen at a tenth of the learning rate. Batch norm stays frozen: batches of 32 faces
+  are too small to keep its statistics stable.
+- **Imbalance.** About five fakes per real clip, so training uses inverse-frequency class weights and
+  the metrics are AUC and balanced accuracy, which "always fake" cannot game.
+- **Augmentation.** Flips, JPEG re-compression (quality 60 to 100), small brightness and contrast.
+  No crops or rotations, which would move the face edges.
 
 ## Running it
 
@@ -72,9 +51,8 @@ Python 3.10 or newer.
 pip install -e ".[dev]"
 ```
 
-Download DFDC (the 400-clip sample from the Kaggle competition is enough to start) and point
-`data.videos_dirs` in `configs/default.yaml` at the folder that holds `metadata.json`. Several
-folders can be listed, one per DFDC part.
+Download DFDC (the 400-clip sample from the Kaggle competition is enough) and point
+`data.videos_dirs` in `configs/default.yaml` at the folder that holds `metadata.json`.
 
 ```bash
 python -m deepfake_detector.extract  --config configs/default.yaml   # split + face crops
@@ -83,14 +61,10 @@ python -m deepfake_detector.evaluate --config configs/default.yaml   # metrics.j
 python -m deepfake_detector.predict  --model runs/efficientnet_b0/model.keras some_clip.mp4
 ```
 
-Extraction can be stopped and started again; videos that are already done are skipped.
-Training on a GPU takes a few minutes for the sample. Without a GPU, use the Kaggle notebook.
+Extraction is resumable: videos already done are skipped. On a free Kaggle GPU,
+`notebooks/02_train_on_kaggle.ipynb` runs the same steps and zips the model and results.
 
-**Kaggle.** `notebooks/02_train_on_kaggle.ipynb` runs all of the above on a free Kaggle GPU with
-the competition data attached, and zips the model and the results for download.
-
-**Web demo.** `app/app.py` is a Gradio app: upload a clip and it shows the verdict and every face
-it scored, with the score for each frame.
+Web demo (`app/app.py`, Gradio): upload a clip and it shows the verdict and every face it scored.
 
 ```bash
 pip install -e ".[app]"
@@ -103,37 +77,16 @@ MODEL_PATH=runs/efficientnet_b0/model.keras python app/app.py
 pytest
 ```
 
-The tests build a miniature DFDC folder of synthetic clips and run extraction, training,
-evaluation and prediction end to end with a stand-in face detector, plus unit tests for the
-split, frame sampling, cropping and metrics. They run on every push (`.github/workflows/tests.yml`).
+The tests build a miniature DFDC folder of synthetic clips and run extraction, training, evaluation
+and prediction end to end with a stand-in face detector, plus unit tests for the split, frame
+sampling, cropping and metrics. They run on every push (`.github/workflows/tests.yml`).
 
-## Project layout
+## Limits
 
-```
-configs/                 default.yaml for local runs, kaggle.yaml for the notebook
-src/deepfake_detector/
-  metadata.py            DFDC metadata, split by source video
-  faces.py               frame sampling, MTCNN, face crops
-  extract.py             step 1: split and save crops, resumable
-  dataset.py             tf.data pipeline, augmentation, class weights
-  model.py               EfficientNet-B0 head, two-stage unfreezing
-  train.py               step 2
-  metrics.py             frame and video scores, threshold choice
-  evaluate.py            step 3: metrics, report, plots
-  predict.py             score one video from the command line or from code
-app/app.py               Gradio demo
-notebooks/               original exploration, Kaggle training run
-tests/
-```
-
-## Limitations
-
-- Only the largest face in a frame is scored. In DFDC clips with two people, sometimes only one
-  face is swapped, and if it is the smaller one the clip can be missed.
+- Only the largest face in a frame is scored. In a clip where two people appear and the smaller face
+  is the swapped one, the clip can be missed.
 - The model sees single frames, so it cannot use flicker or unnatural motion between frames.
-- DFDC actors were recorded for the dataset. Faces in the wild, other face-swap methods and
-  heavy filters will lower accuracy; treat the scores as a screening signal, not proof.
+- DFDC actors were recorded for the dataset. Faces in the wild, other swap methods and heavy filters
+  will lower accuracy; treat a score as a screening signal, not proof.
 
-## License
-
-MIT
+MIT licensed.
